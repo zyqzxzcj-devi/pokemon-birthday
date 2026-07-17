@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宝可梦 · 传说守护者</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a14;margin:0;height:100vh;width:100vw;overflow:hidden;font-family:'Noto Serif SC','STSong',serif;text-shadow:0 1px 3px rgba(0,0,0,0.9)}
+#app{width:100vw;height:100vh;max-width:1280px;max-height:800px;margin:auto;position:relative;overflow:hidden;background:#0f0f1a}
+#scene-area{width:100%;height:100%;position:relative}
+#scene-bg{width:100%;height:100%;object-fit:fill;display:block;image-rendering:pixelated}
+#narration-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:transparent;padding:10px 20px;max-width:70%;text-align:center;font-size:18px;line-height:2.2;color:#fff;font-weight:700;opacity:0;transition:opacity 0.25s;cursor:pointer;z-index:15;pointer-events:auto;letter-spacing:0.5px;-webkit-user-select:none;user-select:none}
+#dialog-panel{position:absolute;bottom:0;left:0;right:0;height:220px;z-index:20;background:linear-gradient(0deg,rgba(0,0,0,0.4) 0%,rgba(0,0,0,0.1) 70%,transparent 100%);display:none}
+#dialog-panel.show{display:flex}
+#portrait-area{width:240px;min-width:240px;display:flex;align-items:flex-end;justify-content:center;overflow:visible}
+#portrait-area img{height:155%;width:auto;max-width:250px;object-fit:contain;image-rendering:pixelated;display:block;filter:drop-shadow(0 0 20px rgba(0,0,0,0.7));transform:translateY(12px) translateX(25px)}
+#dialog-content{flex:1;padding:28px 100px 40px 70px;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+#speaker-name{color:#fbbf24;font-size:17px;margin-bottom:10px;letter-spacing:2px;font-weight:700}
+#dialog-text{font-size:18px;line-height:2.2;color:#fff;font-weight:600;opacity:0;transition:opacity 0.2s;max-height:130px;overflow-y:auto;letter-spacing:0.5px}
+#dialog-text.show{opacity:1}
+#choices-area{display:none;flex-direction:column;gap:6px;margin-top:10px}
+#choices-area.show{display:flex}
+.choice-btn{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);padding:10px 16px;color:#fff;font-size:18px;font-weight:600;cursor:pointer;transition:all 0.15s;text-align:left;letter-spacing:0.5px}
+.choice-btn:hover{padding-left:20px}
+#interact-area{display:none;position:absolute;left:50%;top:calc(50% + 100px);transform:translate(-50%,-50%);z-index:12;cursor:pointer;image-rendering:pixelated;transition:transform 0.2s,filter 0.2s}
+#interact-area.show{display:block}
+#interact-area:hover{transform:translate(-50%,-50%) scale(1.1);filter:brightness(1.2)}
+#evo-container{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:35;width:320px;height:320px;pointer-events:none}
+#evo-container.show{display:block}
+#evo-before,#evo-after{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#evo-after{opacity:0;animation:evoAppear 0.8s ease 0.5s forwards}
+#evo-before{animation:evoFade 0.5s ease forwards}
+@keyframes evoFade{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(0.3)}}
+@keyframes evoAppear{0%{opacity:0;transform:scale(0.3)}100%{opacity:1;transform:scale(1)}}
+#item-popup{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:10px;text-align:center;z-index:40;animation:popIn 0.3s ease}
+#item-popup.show{display:block}
+@keyframes popIn{0%{transform:translate(-50%,-50%) scale(0.8);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+#item-popup .popup-row{display:flex;justify-content:center;gap:20px}
+#item-popup .pkm-img{width:320px;height:320px;object-fit:contain;image-rendering:pixelated;display:block;}
+#item-popup .label{font-size:18px;color:#fbbf24;font-weight:600;margin-top:4px}
+#item-popup .desc{font-size:15px;color:rgba(255,255,255,0.9);margin-top:4px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,0.9)}
+#feather-fall{position:absolute;top:-20px;left:50%;font-size:20px;z-index:15;pointer-events:none;display:none;animation:featherDrop 4s ease-in forwards}
+#feather-fall.show{display:block}
+@keyframes featherDrop{0%{top:-20px;opacity:1;transform:rotate(0deg) translateX(0)}100%{top:90%;opacity:0;transform:rotate(360deg) translateX(30px)}}
+/* 精灵球闪光 */
+#pokeball-flash{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:33;width:120px;height:120px;pointer-events:none;animation:ballThrow 0.6s ease forwards}
+#pokeball-flash.show{display:block}
+@keyframes ballThrow{0%{opacity:0;transform:translate(-50%,-50%) scale(0.5) rotate(-30deg)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2) rotate(10deg)}60%{transform:translate(-50%,-50%) scale(0.9) rotate(-5deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(0.3) rotate(0deg)}}
+#flash-overlay{display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:#fff;z-index:29;pointer-events:none;opacity:0}
+#flash-overlay.flash{display:block;animation:flashAnim 1.5s ease forwards}
+@keyframes flashAnim{0%{opacity:0}20%{opacity:0.8}40%{opacity:0.3}60%{opacity:0.6}100%{opacity:0}}
+#trust-star{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:120px;height:120px;z-index:30;pointer-events:none;animation:starBurst 1s ease forwards}
+#trust-star.show{display:block}
+@keyframes starBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(0.3) rotate(0deg)}40%{opacity:1;transform:translate(-50%,-50%) scale(1.3) rotate(15deg)}70%{opacity:0.8;transform:translate(-50%,-50%) scale(1) rotate(5deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(0.8) rotate(0deg)}}
+#bag-btn{position:absolute;top:12px;right:12px;z-index:20;width:80px;height:80px;cursor:pointer;display:none;image-rendering:pixelated;transition:transform 0.15s}
+#bag-btn:hover{transform:scale(1.1)}
+#bag-overlay{display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:50;flex-direction:column;align-items:center;justify-content:center;padding:15px}
+#bag-overlay.show{display:flex}
+#bag-overlay h2{color:#fbbf24;font-size:18px;margin-bottom:6px;letter-spacing:2px;font-weight:600}
+#bag-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;max-width:700px}
+.bag-slot{width:100px;height:120px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.bag-slot .poke-icon img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated}
+.bag-slot .poke-name{color:#fff;font-size:13px;font-weight:600;text-align:center;line-height:1.2}
+.bag-slot.empty{opacity:0.25}
+#bag-close{margin-top:8px;padding:5px 18px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.05);color:#fff;font-size:12px;cursor:pointer;border-radius:6px;font-weight:600}
+.bag-footer{color:#fff;font-size:18px;margin-top:10px;font-weight:600;letter-spacing:2px}
+/* 星星雨 */
+#star-rain{display:none;position:absolute;top:0;left:0;right:0;bottom:0;z-index:30;pointer-events:none;overflow:hidden}
+#star-rain.show{display:block}
+.star-p{position:absolute;font-size:24px;animation:starFall linear forwards;opacity:0}
+@keyframes starFall{0%{opacity:0;transform:translateY(-20px) rotate(0deg)}10%{opacity:1}90%{opacity:1}100%{opacity:0;transform:translateY(calc(100vh + 20px)) rotate(720deg)}}
+/* 神兽降临 */
+#legendary-container{display:none;position:absolute;top:0;left:0;right:0;bottom:0;z-index:31;pointer-events:none;animation:legendaryDescend 2s ease forwards}
+#legendary-container.show{display:flex;justify-content:center;align-items:center;gap:40px}
+@keyframes legendaryDescend{0%{opacity:0;transform:translateY(-100px)}100%{opacity:1;transform:translateY(0)}}
+#legendary-container .legendary-img{height:250px;width:auto;object-fit:contain;image-rendering:pixelated;}
+/* 生日快乐大标题 */
+#birthday-title{display:none;position:absolute;bottom:80px;left:50%;transform:translateX(-50%);z-index:32;text-align:center;pointer-events:none}
+#birthday-title.show{display:block}
+#birthday-title .bday-text{font-size:52px;color:#fbbf24;font-weight:700;animation:bdayPulse 2s ease-in-out infinite;letter-spacing:4px}
+#birthday-title .bday-sub{font-size:22px;color:#fff;font-weight:600;margin-top:10px;animation:bdayFade 2s ease-in-out infinite;letter-spacing:2px}
+@keyframes bdayPulse{0%{transform:scale(1)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes bdayFade{0%{opacity:0.6}50%{opacity:1}100%{opacity:0.6}}
+.bday-cake{font-size:60px;display:block;margin-bottom:10px;animation:cakeBounce 1.5s ease-in-out infinite}
+@keyframes cakeBounce{0%{transform:translateY(0)}50%{transform:translateY(-10px)}100%{transform:translateY(0)}}
+/* 再入梦按钮 */
+#replay-btn{display:none;position:absolute;bottom:40px;left:50%;transform:translateX(-50%);z-index:20;cursor:pointer;image-rendering:pixelated;transition:transform 0.2s;width:60px;height:60px}
+#replay-btn.show{display:block}
+#replay-btn:hover{transform:translateX(-50%) scale(1.15)}
+.replay-label{display:none;position:absolute;bottom:110px;left:50%;transform:translateX(-50%);z-index:20;color:rgba(255,255,255,0.5);font-size:14px;font-weight:600;letter-spacing:1px;text-align:center}
+#replay-btn.show + .replay-label{display:block}
+/* 黑屏过渡 */
+#transition-overlay{display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:#000;z-index:45;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity 1s ease}
+#transition-overlay.show{display:flex;opacity:0}
+#transition-overlay.fade-in{opacity:1}
+#transition-overlay.fade-out{opacity:0}
+#transition-overlay .trans-text{color:rgba(255,255,255,0.6);font-size:20px;font-weight:600;letter-spacing:2px;text-align:center;line-height:2.2}
+
+/* ===== 隐藏剧情样式 ===== */
+#secret-garden-bg{display:none;position:absolute;top:0;left:0;right:0;bottom:0;z-index:5;object-fit:fill;image-rendering:pixelated}
+#secret-garden-bg.show{display:block}
+
+/* NPC祝福面板 */
+#secret-npc-panel{display:none;position:absolute;bottom:0;left:0;right:0;height:220px;z-index:20;background:linear-gradient(0deg,rgba(0,0,0,0.5) 0%,rgba(0,0,0,0.1) 70%,transparent 100%);flex-direction:row;align-items:flex-end}
+#secret-npc-panel.show{display:flex}
+#secret-npc-portrait{width:240px;min-width:240px;display:flex;align-items:flex-end;justify-content:center;overflow:visible}
+#secret-npc-portrait img{height:155%;width:auto;max-width:250px;object-fit:contain;image-rendering:pixelated;display:block;filter:drop-shadow(0 0 20px rgba(0,0,0,0.7));transform:translateY(12px) translateX(25px)}
+#secret-npc-content{flex:1;padding:28px 100px 40px 70px;display:flex;flex-direction:column;justify-content:flex-end}
+#secret-npc-name{color:#fbbf24;font-size:17px;margin-bottom:10px;letter-spacing:2px;font-weight:700}
+#secret-npc-text{font-size:18px;line-height:2.2;color:#fff;font-weight:600;opacity:0;transition:opacity 0.2s;max-height:130px;overflow-y:auto;letter-spacing:0.5px}
+#secret-npc-text.show{opacity:1}
+
+/* 宝可梦祝福展示 */
+#secret-pkm-display{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:25;text-align:center;pointer-events:none}
+#secret-pkm-display.show{display:block}
+#secret-pkm-img{width:200px;height:200px;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto;;animation:pkmFloat 3s ease-in-out infinite}
+#secret-pkm-name{color:#fbbf24;font-size:20px;font-weight:700;margin-top:15px;letter-spacing:2px}
+#secret-pkm-text{color:#fff;font-size:16px;margin-top:8px;font-weight:600;letter-spacing:1px}
+@keyframes pkmFloat{0%{transform:translateY(0)}50%{transform:translateY(-15px)}100%{transform:translateY(0)}}
+
+/* 卷轴 */
+#secret-scroll{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:30;cursor:pointer;width:120px;height:160px;image-rendering:pixelated;}
+#secret-scroll.show{display:block}
+#secret-scroll:hover{transform:translate(-50%,-50%) scale(1.1)}
+
+
+/* 卷轴金色闪光 */
+#scroll-glow{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:300px;height:300px;z-index:29;pointer-events:none}
+#scroll-glow.show{display:block;animation:glowExpand 1.5s ease forwards}
+@keyframes glowExpand{0%{opacity:0;transform:translate(-50%,-50%) scale(0.5)}50%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(2)}}
+
+/* 宝可梦合集海报 */
+#secret-poster{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:35;max-width:80%;max-height:70%;object-fit:contain;image-rendering:pixelated;}
+#secret-poster.show{display:block;animation:posterReveal 1s ease forwards}
+@keyframes posterReveal{0%{opacity:0;transform:translate(-50%,-50%) scale(0.8)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+
+/* 最终结局画面 */
+#final-ending{display:none;position:absolute;top:0;left:0;right:0;bottom:0;z-index:40;flex-direction:column;align-items:center;justify-content:center;background:transparent}
+#final-ending.show{display:flex}
+#final-ending-text{color:#fbbf24;font-size:32px;font-weight:700;letter-spacing:6px;margin-bottom:10px;animation:finalFade 4s ease-in-out infinite}
+#final-ending-question{color:rgba(255,255,255,0.5);font-size:18px;font-weight:600;letter-spacing:3px;margin-top:15px;opacity:0;animation:questionFade 6s ease forwards}
+@keyframes finalFade{0%{opacity:0.4;transform:scale(0.98)}50%{opacity:1;transform:scale(1)}100%{opacity:0.4;transform:scale(0.98)}}
+@keyframes questionFade{0%{opacity:0;transform:translateY(20px)}60%{opacity:0;transform:translateY(20px)}100%{opacity:0.6;transform:translateY(0)}}
+
+/* 隐藏剧情星星雨（更密集） */
+#secret-star-rain{display:none;position:absolute;top:0;left:0;right:0;bottom:0;z-index:35;pointer-events:none;overflow:hidden}
+#secret-star-rain.show{display:block}
+.secret-star{position:absolute;font-size:20px;animation:secretStarFall linear forwards;opacity:0}
+@keyframes secretStarFall{0%{opacity:0;transform:translateY(-20px) rotate(0deg)}10%{opacity:1}90%{opacity:1}100%{opacity:0;transform:translateY(calc(100vh + 20px)) rotate(720deg)}}
+
+/* ===== 完美结局专属：窗外宝可梦剪影 ===== */
+{display:none;position:absolute;top:20px;right:40px;width:150px;height:150px;z-index:15;pointer-events:none}
+.show{display:block}
+.silhouette-pkm{position:absolute;font-size:60px;opacity:0;animation:silAppear 3s ease forwards}
+@keyframes silAppear{0%{opacity:0;transform:translateY(20px) scale(0.8)}30%{opacity:0.8}70%{opacity:0.8}100%{opacity:0;transform:translateY(-10px) scale(1)}}
+
+/* 完美结局专属：金色流星雨 */
+{display:none;position:absolute;top:0;left:0;right:0;bottom:0;z-index:14;pointer-events:none;overflow:hidden}
+.show{display:block}
+.meteor{position:absolute;width:3px;height:80px;;animation:meteorFall 1.5s linear forwards;opacity:0}
+@keyframes meteorFall{0%{opacity:0;transform:translateX(0) translateY(0) rotate(-45deg)}10%{opacity:1}100%{opacity:0;transform:translateX(-200px) translateY(400px) rotate(-45deg)}}
+
+/* 完美结局徽章特效 */
+{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:33;width:100px;height:100px;pointer-events:none}
+.show{display:block;animation:badgeGlow 2s ease-in-out infinite}
+
+</style>
+</head>
+<body>
+<div id="app">
+<div id="scene-area">
+<img id="scene-bg" src="./assets/场景-现实房间.png" alt="bg">
+<div id="narration-text"></div>
+<img id="interact-area">
+<div id="evo-container"><img id="evo-before"><img id="evo-after"></div>
+<div id="dialog-panel">
+<div id="portrait-area"><img id="portrait-img" src="" alt="npc"></div>
+<div id="dialog-content">
+<div id="speaker-name"></div>
+<div id="dialog-text"></div>
+<div id="choices-area"></div>
+</div>
+</div>
+<img id="trust-star" src="./assets/UI-星星装饰.png">
+<img id="bag-btn" src="./assets/UI-背包图标.png">
+<div id="item-popup"><div class="popup-row"></div><div class="label"></div><div class="desc"></div></div>
+<div id="feather-fall">🪶</div>
+<div id="flash-overlay"></div>
+<div id="pokeball-flash"><img id="pokeball-img" style="width:100%;height:100%;object-fit:contain;image-rendering:pixelated"></div>
+<div id="star-rain"></div>
+<div id="legendary-container"></div>
+<div id="birthday-title"><span class="bday-cake">🎂</span><div class="bday-text">🎉 生日快乐！🎉</div><div class="bday-sub">✨ 相信的心，就是你的魔法 ✨</div></div>
+<div id="transition-overlay"><div class="trans-text"></div></div>
+<div id="bag-overlay">
+  <h2>🎒 宝可梦图鉴</h2>
+  <div id="bag-grid"></div>
+  <div class="bag-footer">请努力集齐图鉴吧 ✨</div>
+  <button id="bag-close">关闭</button>
+</div>
+<img id="replay-btn" src="./assets/UI-箭头.png">
+<div class="replay-label">再次入梦</div>
+
+<!-- 隐藏剧情元素 -->
+<img id="secret-garden-bg" src="./assets/场景-神秘花园.png" alt="secret garden">
+
+<div id="secret-npc-panel">
+  <div id="secret-npc-portrait"><img id="secret-npc-img" src="" alt="npc"></div>
+  <div id="secret-npc-content">
+    <div id="secret-npc-name"></div>
+    <div id="secret-npc-text"></div>
+  </div>
+</div>
+<div id="secret-pkm-display">
+  <img id="secret-pkm-img" src="" alt="pokemon">
+  <div id="secret-pkm-name"></div>
+  <div id="secret-pkm-text"></div>
+</div>
+<img id="secret-scroll" src="./assets/UI-卷轴图标.png" alt="scroll">
+<div id="scroll-glow"></div>
+<img id="secret-poster" src="./assets/references/宝可梦合集海报.jpg" alt="poster">
+<div id="final-ending">
+  <div id="final-ending-text">✨ 梦的碎片落在了书桌下 ✨</div>
+  <div id="final-ending-question">【这真的是梦吗？】</div>
+</div>
+<div id="secret-star-rain"></div>
+
+<audio id="bgm" src="./assets/BGM.mp3" loop preload="auto"></audio>
+</div>
+</div>
+<script>
+let bg,nt,dp,pi,sn,dt,ca,ip,ts,bb,bo,bgGrid,bgClose,ia,ec,eb,ea,ipRow,ipLabel,ipDesc,to,toText,rb,rl,sr,bt,lc,fl,bgm,pbf,pbi;
+// 隐藏剧情DOM引用
+let sgb,snp,sni,snc,snn,snt,spd,spi,spn,spt,ss,sg,se,ssr,fe,fet,fes;
+function initDOM(){
+  bg=document.getElementById('scene-bg');nt=document.getElementById('narration-text');dp=document.getElementById('dialog-panel');
+  pi=document.getElementById('portrait-img');sn=document.getElementById('speaker-name');dt=document.getElementById('dialog-text');
+  ca=document.getElementById('choices-area');ip=document.getElementById('item-popup');
+  ts=document.getElementById('trust-star');bb=document.getElementById('bag-btn');
+  bo=document.getElementById('bag-overlay');bgGrid=document.getElementById('bag-grid');bgClose=document.getElementById('bag-close');
+  ia=document.getElementById('interact-area');ec=document.getElementById('evo-container');eb=document.getElementById('evo-before');ea=document.getElementById('evo-after');
+  ipRow=ip.querySelector('.popup-row');ipLabel=ip.querySelector('.label');ipDesc=ip.querySelector('.desc');
+  to=document.getElementById('transition-overlay');toText=to.querySelector('.trans-text');
+  rb=document.getElementById('replay-btn');rl=document.querySelector('.replay-label');sr=document.getElementById('star-rain');
+    bt=document.getElementById('birthday-title');lc=document.getElementById('legendary-container');fl=document.getElementById('flash-overlay');bgm=document.getElementById('bgm');pbf=document.getElementById('pokeball-flash');pbi=document.getElementById('pokeball-img');
+  // 隐藏剧情DOM
+  sgb=document.getElementById('secret-garden-bg');
+  snp=document.getElementById('secret-npc-panel');
+  sni=document.getElementById('secret-npc-img');
+  snc=document.getElementById('secret-npc-content');
+  snn=document.getElementById('secret-npc-name');
+  snt=document.getElementById('secret-npc-text');
+  spd=document.getElementById('secret-pkm-display');
+  spi=document.getElementById('secret-pkm-img');
+  spn=document.getElementById('secret-pkm-name');
+  spt=document.getElementById('secret-pkm-text');
+  ss=document.getElementById('secret-scroll');
+  sg=document.getElementById('scroll-glow');
+  se=document.getElementById('secret-poster');
+  ssr=document.getElementById('secret-star-rain');
+  fe=document.getElementById('final-ending');
+  fet=document.getElementById('final-ending-text');
+  feq=document.getElementById('final-ending-question');
+}
+const A=p=>'./assets/'+p;
+const REF=p=>'./assets/references/'+p;
+const G={scene:0,fragments:0,fragQuality:[],caught:[],sceneProgress:{},trustValues:{},storyMode:false,gameStarted:false,replay:false,secretSeen:false,perfectFlag:false,thirdRound:false};
+const ALL_PKM=['菊草叶','月桂叶','大竺葵','妙蛙种子','妙蛙草','超级妙蛙花','超极巨化妙蛙花','杰尼龟','卡咪龟','水箭龟','超级水箭龟','小锯鳄','蓝鳄','大力鳄','火球鼠','火岩鼠','火爆兽','小火龙','火恐龙','喷火龙','超级喷火龙X','超级喷火龙Y','拉帝亚斯','拉帝欧斯'];
+const PKM_IMG={'菊草叶':'菊草叶（城都草系初始）.png','月桂叶':'月桂叶（城都草系二段）.png','大竺葵':'大竺葵（城都草系最终进化）.png','妙蛙种子':'妙蛙种子 (2).png','妙蛙草':'妙蛙草2.png','超级妙蛙花':'超级妙蛙花.png','超极巨化妙蛙花':'超极巨化妙蛙花.png','杰尼龟':'杰尼龟.png','卡咪龟':'卡咪龟.png','水箭龟':'水箭龟.png','超级水箭龟':'超级水箭龟.png','小锯鳄':'小锯鳄.png','蓝鳄':'蓝鳄.png','大力鳄':'大力鳄.png','火球鼠':'火球鼠.png','火岩鼠':'火岩鼠.png','火爆兽':'火暴兽.png','小火龙':'小火龙 (2).png','火恐龙':'火恐龙.png','喷火龙':'喷火龙.png','超级喷火龙X':'超级喷火龙 X.png','超级喷火龙Y':'超级喷火龙Y.png','拉帝亚斯':'拉帝亚斯 (2).png','拉帝欧斯':'拉帝欧斯（蓝色，丰缘双星神兽）.png','皮卡丘':'references/皮卡丘.png'};
+const SCENES=[
+  {id:'reality',name:'现实房间',bg:'场景-现实房间.png'},
+  {id:'meadow',name:'阳光草地',bg:'场景-阳光草地.png',npc:'赤红',portrait:'立绘-赤红.png',interact:'交互-草丛.png',interactW:100,interactH:100,
+    intro:'这是……哪里？||我刚刚不是还在房间里的吗……||好大一片草地，望不到边。||天空的颜色好奇怪，橘粉色的，像假的一样。||而且……总觉得这里很熟悉。||好像在哪里见过。',
+    catchLines:['你环顾四周，发现附近的草丛在微微发光。','你走过去，蹲下身子——','你小心翼翼地拨开草丛……','里面有一只菊草叶！它好奇地看着你。','你伸出手，它没有逃跑。'],
+    catchPkm:['菊草叶'],catchImgs:['菊草叶（城都草系初始）.png'],transText:'你走了很久……<br>来到一片阳光草地。'},
+  {id:'forest',name:'幽静森林',bg:'场景-幽静森林.png',npc:'小遥',portrait:'立绘-小遥.png',interact:'交互-发光蘑菇.png',interactW:100,interactH:100,
+    intro:'你走进了森林深处。||浓雾弥漫，视线模糊。||远处传来轻微的脚步声——||有人在那里。',
+    catchLines:['你注意到前方有一个发光的蘑菇。','你走近一看——','蘑菇下面躲着一只妙蛙种子！','它背上的种子微微发亮，看着你眨了眨眼。','你伸出手，它轻轻地蹭了蹭你的手指。'],
+    catchPkm:['妙蛙种子'],catchImgs:['妙蛙种子 (2).png'],transText:'你继续前行……<br>四周渐渐被浓雾笼罩。<br>这是幽静的森林。'},
+  {id:'lake',name:'宁静湖边',bg:'场景-宁静湖边.png',npc:'明辉',portrait:'立绘-明辉.png',interact:'交互-水面涟漪.png',interactW:120,interactH:100,
+    intro:'你走出森林，来到一片湖边。||湖面平静如镜，却透着一丝寂寥。||一个少年站在湖边，不断往水里扔石子。',
+    catchLines:['你注意到湖面泛着不寻常的涟漪。','你蹲下身子，把手伸进水里——','一只杰尼龟从水里探出头来！','它好奇地看着你，嘴里吐了个泡泡。','你笑了笑，轻轻地摸了摸它的头。','你继续往旁边看，水面上又泛起一圈涟漪。','一只小锯鳄从水里冒了出来！','它嘴里叼着一片树叶，歪着脑袋看你。','你伸出手，它把树叶放在了你手心。'],
+    catchPkm:['杰尼龟','小锯鳄'],catchImgs:['杰尼龟.png','小锯鳄.png'],transText:'穿过森林后……<br>一片宁静的湖水映入眼帘。'},
+  {id:'volcano',name:'火山足迹',bg:'场景-火山足迹.png',npc:'斗也',portrait:'立绘-斗也.png',interact:'交互-火山裂缝.png',interactW:110,interactH:90,
+    intro:'你沿着山路向上，空气越来越热。||火山脚下是一片焦黑的废墟。||一个少年坐在断墙上，手里握着一个徽章盒。',
+    catchLines:['你注意到地面的裂缝中透出微微的红光。','你蹲下身子，朝裂缝里看去——','一只火球鼠正蜷缩在裂缝里，尾巴上的火焰在跳动。','它抬起头看着你，打了个小小的喷嚏，喷出一团火星。','你伸出手，它犹豫了一下，然后蹭了蹭你的手。','你正要站起来，旁边又传来一阵动静。','一只小火龙从岩石后面探出头来。','它的尾巴火焰烧得很旺，眼神里带着好奇和警惕。','你蹲下来，慢慢地伸出手——它犹豫了一会儿，走了过来。'],
+    catchPkm:['火球鼠','小火龙'],catchImgs:['火球鼠.png','小火龙 (2).png'],transText:'你向火山进发……<br>空气越来越热，脚下是焦黑的土地。'},
+  {id:'summit',name:'山顶祭坛',bg:'场景-山顶祭坛.png',npc:'小智',portrait:'立绘-小智.png',interact:'交互-祭坛凹槽.png',interactW:100,interactH:100,
+    intro:'你终于到达了山顶。||祭坛在月光下发出微光。||一个戴着帽子的背影站在祭坛前——||你认识那个背影。',
+    catchLines:['你走向祭坛，发现中央有一个凹槽，形状像一块拼图。','你伸出手，触碰了凹槽的边缘——'],
+    catchPkm:[],catchImgs:[],transText:'你终于到达了山顶……<br>祭坛在月光下发出微光。'},
+];
+const DIALOGUES={
+  1:[{s:'赤红',t:'……你来了。'},{s:'小杰',t:'你……认识我吗？'},{s:'赤红',t:'不认识。但能走到这里的人，都是听到了什么声音才来的。'},{s:'小杰',t:'听到了什么……声音？'},{s:'赤红',t:'嗯。每个人的不一样。我的是一盆花在叫我的名字。'},{s:'小杰',t:'花……在叫你的名字？'},{s:'赤红',t:'很奇怪吧。但我听到的时候，就知道我必须回来。'},{s:'小杰',t:'回来……这里是你熟悉的地方吗？'},{s:'赤红',t:'……是我开始的地方。也是我，应该结束的地方。'}],
+  2:[{s:'小遥',t:'……有人来了。'},{s:'小杰',t:'你一个人在这里做什么？'},{s:'小遥',t:'练习。日复一日地练习。'},{s:'小杰',t:'为了什么？'},{s:'小遥',t:'……为了完美。'},{s:'小杰',t:'完美之后呢？'},{s:'小遥',t:'……'},{s:'小遥',t:'我不知道。'}],
+  3:[{s:'明辉',t:'你看到了吗？'},{s:'小杰',t:'看到什么？'},{s:'明辉',t:'涟漪。'},{s:'小杰',t:'……嗯，看到了。'},{s:'明辉',t:'那就好。我还以为，我已经看不见了。'}],
+  4:[{s:'斗也',t:'你是来寻找什么的吗？'},{s:'小杰',t:'我……我也不知道。'},{s:'斗也',t:'那就好。至少你还知道自己不知道。'},{s:'小杰',t:'你呢？你找到了吗？'},{s:'斗也',t:'我找到了。然后失去了。'}],
+  5:[{s:'小智',t:'你来了。'},{s:'小杰',t:'你知道我会来？'},{s:'小智',t:'相信的人，总会走到这里。'},{s:'小杰',t:'你在等什么？'},{s:'小智',t:'等一个答案。或者，等一个愿意相信的人。'}],
+  // 二周目对话
+  '1replay':[{s:'赤红',t:'……你又来了。'},{s:'小杰',t:'我说过，我会回来的。'},{s:'赤红',t:'你记得我说过的话？'},{s:'小杰',t:'我记得。每一句。'},{s:'赤红',t:'……那盆花，已经开了。'},{s:'小杰',t:'它一直在等。'},{s:'赤红',t:'我也是。'}],
+  '2replay':[{s:'小遥',t:'你又来了……我一直在等你。'},{s:'小杰',t:'我说过我会回来的。'},{s:'小遥',t:'你说的话，我一直在想。也许……我真的不需要完美。'},{s:'小杰',t:'你不需要。你已经很好了。'},{s:'小遥',t:'谢谢你。这次，让妙蛙花变得更强吧。'}],
+  '3replay':[{s:'明辉',t:'你果然又来了。'},{s:'小杰',t:'嗯，我想再看看这片湖。'},{s:'明辉',t:'水箭龟它一直在等你。它想让你看看它真正的力量。'}],
+  '4replay':[{s:'斗也',t:'你回来了。'},{s:'小杰',t:'嗯，我还有些话想对你说。'},{s:'斗也',t:'……你说吧。'},{s:'小杰',t:'你拯救了合众，这件事不会因为没人记得就改变。'},{s:'斗也',t:'……谢谢你。这次，让喷火龙选择它真正的力量吧。'}],
+  '5replay':[{s:'小智',t:'你又来了。'},{s:'小杰',t:'嗯，我总觉得……这里还有话没说完。'},{s:'小智',t:'那就说出来吧。我听着。'},{s:'小杰',t:'小智，这一路上……我遇到了很多人。'},{s:'小智',t:'嗯。赤红、小遥、明辉、斗也……他们都很好。'},{s:'小杰',t:'他们让我明白了一件事。'},{s:'小智',t:'什么？'},{s:'小杰',t:'相信……不是一瞬间的事。是每一次选择，都选择相信。'},{s:'小智',t:'……你说得对。'},{s:'小智',t:'那这一次，你的选择是什么？'}],
+};
+const EVO_MAP={'菊草叶':['月桂叶','大竺葵'],'妙蛙种子':['妙蛙草','超级妙蛙花','超极巨化妙蛙花'],'杰尼龟':['卡咪龟','水箭龟'],'小锯鳄':['蓝鳄','大力鳄'],'火球鼠':['火岩鼠','火爆兽'],'小火龙':['火恐龙','喷火龙']};
+const EVO_IMG={'菊草叶':'菊草叶（城都草系初始）.png','月桂叶':'月桂叶（城都草系二段）.png','大竺葵':'大竺葵（城都草系最终进化）.png','妙蛙种子':'妙蛙种子 (2).png','妙蛙草':'妙蛙草2.png','超级妙蛙花':'超级妙蛙花.png','超极巨化妙蛙花':'超极巨化妙蛙花.png','杰尼龟':'杰尼龟.png','卡咪龟':'卡咪龟.png','水箭龟':'水箭龟.png','超级水箭龟':'超级水箭龟.png','小锯鳄':'小锯鳄.png','蓝鳄':'蓝鳄.png','大力鳄':'大力鳄.png','火球鼠':'火球鼠.png','火岩鼠':'火岩鼠.png','火爆兽':'火暴兽.png','小火龙':'小火龙 (2).png','火恐龙':'火恐龙.png','喷火龙':'喷火龙.png','超级喷火龙X':'超级喷火龙 X.png','超级喷火龙Y':'超级喷火龙Y.png'};
+
+const CATCH_LINES=['太好了！是新的伙伴！','好可爱……你愿意跟我走吗？','哇，好神奇！','来吧，以后我们一起旅行！','你好呀，我叫小杰！','你愿意做我的朋友吗？'];
+const EVO_LINES=['你变得更强了！','好棒……这就是进化！','太厉害了，你在发光！','哇，你进化了！','好美……','这就是成长的力量吗？'];
+
+// 精灵球闪光
+const BALL_TYPES={'普通':'UI-精灵球-普通.png','高级':'UI-精灵球-高级.png','超级':'UI-精灵球-超级.png','大师':'UI-精灵球-大师.png'};
+function throwBall(type){
+  if(!pbi||!pbf)return;
+  pbi.src=A(BALL_TYPES[type]||BALL_TYPES['普通']);
+  pbf.classList.add('show');
+  setTimeout(()=>{pbf.classList.remove('show');},700);
+}
+
+let narrationHandler=null;
+function showNarration(lines,callback){
+  // 彻底清理所有监听器
+  cleanupAllListeners();
+
+  let i=0,locked=false;
+  function nextLine(){
+    if(locked)return;
+    if(i>=lines.length){
+      nt.style.opacity='0';
+      document.removeEventListener('click',nextLine);
+      narrationHandler=null;
+      if(callback)setTimeout(callback,300);
+      return;
+    }
+    locked=true;
+    nt.innerHTML=lines[i];
+    nt.style.opacity='1';
+    i++;
+    setTimeout(()=>{locked=false;},200);
+  }
+  narrationHandler=nextLine;
+  document.addEventListener('click',nextLine);
+  nextLine();
+}
+let typingTimer=null,typingCb=null,dialogFullText='';
+function typeText(text,cb){
+  if(typingTimer){clearTimeout(typingTimer);typingTimer=null;}
+  typingCb=cb||null;dt.innerHTML='';dt.classList.add('show');let idx=0;
+  function add(){
+    if(idx>=text.length){typingTimer=null;if(typingCb){const t=typingCb;typingCb=null;setTimeout(t,200);}return;}
+    if(text[idx]==='<'){const e=text.indexOf('>',idx);if(e!==-1){dt.innerHTML+=text.slice(idx,e+1);idx=e+1;typingTimer=setTimeout(add,20);return;}}
+    dt.innerHTML+=text[idx];idx++;typingTimer=setTimeout(add,20);
+  }
+  add();
+}
+function clearStory(){dt.classList.remove('show');dt.innerHTML='';ca.innerHTML='';ca.classList.remove('show');}
+
+function transitionToScene(idx){
+  const s=SCENES[idx];
+  hideInteract();
+  ec.style.display='none';
+  ip.classList.remove('show');
+  ipRow.innerHTML='';
+
+  cleanupAllListeners();
+
+  toText.innerHTML=s.transText;
+  to.className='show';
+  setTimeout(()=>{to.classList.add('fade-in');},50);
+  setTimeout(()=>{
+    G.scene=idx;
+    bg.src=A(s.bg);
+    clearStory();
+    setTimeout(()=>{
+      to.classList.remove('fade-in');
+      to.classList.add('fade-out');
+      setTimeout(()=>{to.className='';enterScene(idx);},800);
+    },800);
+  },1200);
+}
+
+function updateBag(){
+  bgGrid.innerHTML='';
+  for(const n of ALL_PKM){
+    const s=document.createElement('div');s.className='bag-slot';const h=G.caught.includes(n);
+    if(!h)s.classList.add('empty');
+    const imgFile=PKM_IMG[n];
+    if(h&&imgFile){s.innerHTML=`<div class="poke-icon"><img src="${REF(imgFile)}"></div><div class="poke-name">${n}</div>`;}
+    else{s.innerHTML=`<div class="poke-icon">?</div><div class="poke-name">${h?n:'???'}</div>`;}
+    bgGrid.appendChild(s);
+  }
+}
+function toggleBag(){if(bo.classList.contains('show')){bo.classList.remove('show');}else{updateBag();bo.classList.add('show');}}
+
+function showInteract(si){const s=SCENES[si];if(!s.interact)return;ia.src=A(s.interact);ia.style.width=s.interactW+'px';ia.style.height=s.interactH+'px';ia.className='show';ia.onclick=function(){interactClicked(si);};}
+function hideInteract(){ia.className='';ia.onclick=null;}
+function interactClicked(idx){
+  hideInteract();const s=SCENES[idx];
+  if(!s.catchLines||!s.catchLines.length)return;
+  // 判断球种：普通宝可梦→普通球，进化→高级，传说→超级
+  const ballType=s.catchPkm.some(n=>['拉帝亚斯','拉帝欧斯'].includes(n))?'超级':s.catchPkm.some(n=>['小火龙','火球鼠'].includes(n))?'高级':'普通';
+  throwBall(ballType);
+  showNarration(s.catchLines,()=>{
+    ipRow.innerHTML='';
+    for(const n of s.catchPkm){
+      if(!G.caught.includes(n)){G.caught.push(n);const img=document.createElement('img');img.className='pkm-img';img.src=REF(s.catchImgs[s.catchPkm.indexOf(n)]);ipRow.appendChild(img);}
+    }
+    let popupDelay=0;
+    if(ipRow.children.length>0){
+      const line=CATCH_LINES[Math.floor(Math.random()*CATCH_LINES.length)];
+      ipLabel.textContent='获得：'+(s.catchPkm.length>1?s.catchPkm.join('、'):s.catchPkm[0])+'！';
+      ipDesc.textContent='「'+line+'」——小杰';
+      ip.classList.add('show');
+      popupDelay=3500;
+      setTimeout(()=>{ip.classList.remove('show');},popupDelay);
+    }
+    setTimeout(()=>startSceneStory(idx),popupDelay+300);
+  });
+}
+
+function doEvoAnimBatch(pairs,afterCb){
+  if(!pairs.length){if(afterCb)setTimeout(afterCb,300);return;}
+  // 进化用高级球
+  throwBall('高级');
+  let idx=0;
+  let autoCloseTimer=null;
+
+  function finishEvo(){
+    if(autoCloseTimer){clearTimeout(autoCloseTimer);autoCloseTimer=null;}
+    ip.classList.remove('show');
+    if(afterCb)setTimeout(afterCb,300);
+  }
+
+  function playNext(){
+    if(idx>=pairs.length){
+      ipRow.innerHTML='';
+      for(const p of pairs){
+        const img=document.createElement('img');
+        img.className='pkm-img';
+        img.src=REF(EVO_IMG[p.after]);
+        ipRow.appendChild(img);
+      }
+      const line=EVO_LINES[Math.floor(Math.random()*EVO_LINES.length)];
+      ipLabel.textContent='进化完成！';
+      ipDesc.textContent='「'+line+'」——小杰';
+      ip.classList.add('show');
+
+      // 点击关闭
+      const closeHandler=function(){
+        ip.removeEventListener('click',closeHandler);
+        finishEvo();
+      };
+      ip.addEventListener('click',closeHandler);
+
+      // 3秒后自动关闭
+      autoCloseTimer=setTimeout(()=>{
+        ip.removeEventListener('click',closeHandler);
+        finishEvo();
+      },3000);
+
+      return;
+    }
+    const p=pairs[idx];
+    eb.src=REF(EVO_IMG[p.before]);
+    ea.src=REF(EVO_IMG[p.after]);
+    eb.style.animation='none';
+    ea.style.animation='none';
+    void eb.offsetWidth;
+    eb.style.animation='';
+    ea.style.animation='';
+    ec.style.display='block';
+    setTimeout(()=>{
+      ec.style.display='none';
+      idx++;
+      setTimeout(playNext,300);
+    },1000);
+  }
+  playNext();
+}
+
+function showChoices(opts){
+  // 彻底清理所有监听器和状态
+  cleanupAllListeners();
+  dt.classList.add('show');
+
+  ca.innerHTML='';
+  ca.classList.add('show');
+  sn.textContent='>> 小杰';
+  pi.src=A('立绘-小杰.png');
+
+  // 添加选择提示
+  const hint=document.createElement('div');
+  hint.textContent='—— 你的选择将影响结局 ——';
+  hint.style.cssText='color:rgba(251,191,36,0.6);font-size:12px;margin-bottom:8px;text-align:center;letter-spacing:1px;font-weight:600;';
+  ca.appendChild(hint);
+
+  opts.forEach(o=>{
+    const b=document.createElement('button');
+    b.className='choice-btn';
+    b.textContent=o.text;
+    b.onclick=function(){
+      // 禁用所有选项按钮
+      ca.querySelectorAll('.choice-btn').forEach(x=>{x.disabled=true;x.style.opacity='0.4';});
+      ca.classList.remove('show');
+
+      // 彻底清理
+      cleanupAllListeners();
+      dt.innerHTML='';
+
+      // 应用信任值
+      const td=o.trust||0;
+      if(td)G.trustValues[G.scene]=(G.trustValues[G.scene]||0)+td;
+      if(td>0){
+        ts.classList.remove('show');
+        void ts.offsetWidth;
+        ts.classList.add('show');
+        setTimeout(()=>ts.classList.remove('show'),1000);
+      }
+
+      if(o.cb)o.cb();
+    };
+    ca.appendChild(b);
+  });
+}
+function enterScene(idx){
+  if(G.replay){
+    const replayKey=idx+'replay';
+    if(DIALOGUES[replayKey]){
+      showNarration(SCENES[idx].intro.split('||'),()=>{
+        dp.classList.add('show');
+        G.storyMode=true;
+        nt.style.pointerEvents='none';
+        const s=SCENES[idx],q=DIALOGUES[replayKey];
+        sn.textContent='>> '+s.npc;
+        pi.src=A(s.portrait);
+        if(!q)return;
+        let i=0;
+
+        // 清理旧的handler
+        cleanupAllListeners();
+
+        function nextD(){
+          if(i>=q.length){
+            dp.removeEventListener('click',dialogClickHandler);
+            dialogClickHandler=null;
+            setTimeout(()=>showChoices(CHOICES_REPLAY[idx]||CHOICES1[idx]||[]),400);
+            return;
+          }
+          const d=q[i];i++;
+          if(d.s==='小杰'){
+            sn.textContent='>> 小杰';
+            pi.src=A('立绘-小杰.png');
+          }else{
+            sn.textContent='>> '+d.s;
+            pi.src=A(s.portrait);
+          }
+          dialogFullText=d.t;
+          typeText(d.t,()=>{});
+        }
+
+        dialogClickHandler=nextD;
+        dp.addEventListener('click',dialogClickHandler);
+        nextD();
+      });
+      return;
+    }
+  }
+  showNarration(SCENES[idx].intro.split('||'),()=>{showInteract(idx);});
+}
+
+let dialogClickHandler=null;
+
+// 全局清理函数：移除所有可能残留的事件监听器
+function cleanupAllListeners(){
+  if(narrationHandler){
+    document.removeEventListener('click',narrationHandler);
+    narrationHandler=null;
+  }
+  if(dialogClickHandler){
+    dp.removeEventListener('click',dialogClickHandler);
+    dialogClickHandler=null;
+  }
+  if(typingTimer){
+    clearTimeout(typingTimer);
+    typingTimer=null;
+  }
+}
+
+function startSceneStory(idx){
+  // 彻底清理所有监听器
+  cleanupAllListeners();
+
+  dp.classList.add('show');
+  G.storyMode=true;
+  nt.style.pointerEvents='none';
+
+  const s=SCENES[idx],q=DIALOGUES[idx];
+  sn.textContent='>> '+s.npc;
+  pi.src=A(s.portrait);
+
+  if(!q){showChoices(CHOICES1[G.scene]||[]);return;}
+
+  let i=0;
+
+  function nextD(){
+    if(i>=q.length){
+      // 对话结束，移除监听器并显示选项
+      dp.removeEventListener('click',dialogClickHandler);
+      dialogClickHandler=null;
+      setTimeout(()=>showChoices(CHOICES1[G.scene]||[]),400);
+      return;
+    }
+    const d=q[i];i++;
+    if(d.s==='小杰'){
+      sn.textContent='>> 小杰';
+      pi.src=A('立绘-小杰.png');
+    }else{
+      sn.textContent='>> '+d.s;
+      pi.src=A(s.portrait);
+    }
+    dialogFullText=d.t;
+    typeText(d.t,()=>{});
+  }
+
+  // dialogClickHandler 直接引用 nextD
+  dialogClickHandler=nextD;
+  dp.addEventListener('click',dialogClickHandler);
+  nextD();
+}
+function xiaojieSpeak(text,sceneIdx,npcReply,afterNpc){
+  // 清理之前的监听器
+  cleanupAllListeners();
+
+  sn.textContent='>> 小杰';
+  pi.src=A('立绘-小杰.png');
+
+  // 小杰说话
+  typeText(text,()=>{
+    setTimeout(()=>{
+      sn.textContent='>> '+SCENES[sceneIdx].npc;
+      pi.src=A(SCENES[sceneIdx].portrait);
+
+      // NPC回复
+      typeText(npcReply,()=>{
+        if(afterNpc)setTimeout(afterNpc,400);
+      });
+    },300);
+  });
+}
+function tryEvo(step,afterCb){
+  const idx=G.scene,s=SCENES[idx];
+  const pairs=[];
+  for(const n of s.catchPkm){
+    if(!G.caught.includes(n))continue;
+    const el=EVO_MAP[n];
+    if(!el)continue;
+    if(step===1){
+      const m=el[0];
+      if(!G.caught.includes(m)){
+        G.caught.push(m);
+        pairs.push({before:n,after:m});
+      }
+    }else if(step===2){
+      const m=el[0],f=el[1];
+      // 确保中间形态已捕获
+      if(!G.caught.includes(m)){
+        G.caught.push(m);
+        pairs.push({before:n,after:m});
+      }
+      if(G.caught.includes(m)&&!G.caught.includes(f)){
+        G.caught.push(f);
+        pairs.push({before:m,after:f});
+      }
+    }else if(step===3){
+      // 三段进化（妙蛙花 -> 超极巨化）
+      const m=el[0],f=el[1],g=el[2];
+      if(!G.caught.includes(m)){
+        G.caught.push(m);
+        pairs.push({before:n,after:m});
+      }
+      if(G.caught.includes(m)&&!G.caught.includes(f)){
+        G.caught.push(f);
+        pairs.push({before:m,after:f});
+      }
+      if(G.caught.includes(f)&&g&&!G.caught.includes(g)){
+        G.caught.push(g);
+        pairs.push({before:f,after:g});
+      }
+    }
+  }
+  if(pairs.length){
+    doEvoAnimBatch(pairs,afterCb||function(){});
+  }else if(afterCb){
+    setTimeout(afterCb,300);
+  }
+}
+function showXYChoice(){
+  const hasX=G.caught.includes('超级喷火龙X');
+  const hasY=G.caught.includes('超级喷火龙Y');
+  const opts=[];
+  if(!hasX)opts.push({text:'「选择X的力量」',trust:0,cb:()=>{G.caught.push('超级喷火龙X');doEvoAnimBatch([{before:'喷火龙',after:'超级喷火龙X'}],afterChoiceReply);}});
+  if(!hasY)opts.push({text:'「选择Y的力量」',trust:0,cb:()=>{G.caught.push('超级喷火龙Y');doEvoAnimBatch([{before:'喷火龙',after:'超级喷火龙Y'}],afterChoiceReply);}});
+  if(opts.length)showChoices(opts);
+  else afterChoiceReply();
+}
+function afterChoiceReply(){
+  cleanupAllListeners();
+
+  let triggered=false;
+  dialogClickHandler=function(){
+    if(triggered)return;
+    triggered=true;
+    cleanupAllListeners();
+    sceneEnd(G.scene);
+  };
+  dp.addEventListener('click',dialogClickHandler);
+}
+const BLESSINGS={1:'赤红：去吧。带着它，也带着我的一份祝福。',2:'小遥：你走吧。记住，你不需要完美，这就够了。',3:'明辉：愿你前路，总有涟漪。',4:'斗也：你值得被记住。我会记住你的。',5:'小智：生日快乐。这份光芒，是你自己找到的。'};
+
+// 隐藏剧情NPC祝福（专属隐藏剧情，不重复）
+const SECRET_NPC_BLESSINGS=[
+  {name:'赤红',portrait:'立绘-赤红.png',text:'「你集齐了所有的碎片……这不是结束，是新的开始。」'},
+  {name:'小遥',portrait:'立绘-小遥.png',text:'「每一只宝可梦都选择了你……因为你从未放弃。」'},
+  {name:'明辉',portrait:'立绘-明辉.png',text:'「水面倒映的不是过去……是你即将踏上的旅程。」'},
+  {name:'斗也',portrait:'立绘-斗也.png',text:'「所有的徽章都会褪色……但羁绊永远不会。」'},
+  {name:'小智',portrait:'立绘-小智.png',text:'「你找到了属于自己的答案……去吧，去更大的世界。」'}
+];
+
+// 隐藏剧情宝可梦祝福
+const SECRET_PKM_BLESSINGS=[
+  {name:'菊草叶',img:'菊草叶（城都草系初始）.png',text:'「啾~」'},
+  {name:'月桂叶',img:'月桂叶（城都草系二段）.png',text:'「叶叶~」'},
+  {name:'大竺葵',img:'大竺葵（城都草系最终进化）.png',text:'「葵——」'},
+  {name:'妙蛙种子',img:'妙蛙种子 (2).png',text:'「种子种子~」'},
+  {name:'妙蛙草',img:'妙蛙草2.png',text:'「草~」'},
+  {name:'超级妙蛙花',img:'超级妙蛙花.png',text:'「妙蛙——！」'},
+  {name:'超极巨化妙蛙花',img:'超极巨化妙蛙花.png',text:'「巨——大——」'},
+  {name:'杰尼龟',img:'杰尼龟.png',text:'「杰尼~」'},
+  {name:'卡咪龟',img:'卡咪龟.png',text:'「卡咪~」'},
+  {name:'水箭龟',img:'水箭龟.png',text:'「水箭——」'},
+  {name:'小锯鳄',img:'小锯鳄.png',text:'「锯锯~」'},
+  {name:'蓝鳄',img:'蓝鳄.png',text:'「蓝蓝~」'},
+  {name:'大力鳄',img:'大力鳄.png',text:'「大力——」'},
+  {name:'火球鼠',img:'火球鼠.png',text:'「球球~」'},
+  {name:'火岩鼠',img:'火岩鼠.png',text:'「岩岩~」'},
+  {name:'火爆兽',img:'火暴兽.png',text:'「火爆——」'},
+  {name:'小火龙',img:'小火龙 (2).png',text:'「小龙~」'},
+  {name:'火恐龙',img:'火恐龙.png',text:'「恐龙~」'},
+  {name:'喷火龙',img:'喷火龙.png',text:'「喷火——」'},
+  {name:'拉帝亚斯',img:'拉帝亚斯 (2).png',text:'「亚斯——」'},
+  {name:'拉帝欧斯',img:'拉帝欧斯（蓝色，丰缘双星神兽）.png',text:'「欧斯——」'},
+  {name:'皮卡丘',img:'references/皮卡丘.png',text:'「皮卡皮卡~」'}
+];
+function sceneEnd(idx){
+  dp.classList.remove('show');
+  G.storyMode=false;
+  nt.style.pointerEvents='auto';
+
+  cleanupAllListeners();
+
+  const trust=G.trustValues[idx]||0;
+  let q='gray';
+  if(trust>=50)q='gold';
+  else if(trust>=30)q='silver';
+  G.fragQuality.push(q);
+  G.fragments++;
+  G.sceneProgress[idx]='done';
+
+  if(idx<5){
+    sn.textContent='>> '+SCENES[idx].npc;
+    pi.src=A(SCENES[idx].portrait);
+    dp.classList.add('show');
+    typeText(BLESSINGS[idx],()=>{
+      setTimeout(()=>{
+        dp.classList.remove('show');
+        SCENES[idx+1].unlocked=true;
+        transitionToScene(idx+1);
+      },500);
+    });
+  }else endingScene();
+}
+function summitSecond(){
+  setTimeout(()=>{sn.textContent='>> 小智';pi.src=A('立绘-小智.png');typeText('「那你说……我这一路走来，到底是为了什么？」',()=>{setTimeout(()=>showChoices(CHOICES2_5),600);});},600);
+}
+
+function startStarRain(){
+  sr.innerHTML='';sr.classList.add('show');
+  const emojis=['★','☆','✦','✧','⭐','✨','🌟'];
+  for(let i=0;i<80;i++){
+    const star=document.createElement('div');star.className='star-p';
+    star.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    star.style.left=Math.random()*100+'%';
+    star.style.fontSize=(15+Math.random()*25)+'px';
+    star.style.animationDuration=(3+Math.random()*5)+'s';
+    star.style.animationDelay=Math.random()*4+'s';
+    star.style.color=`hsl(${40+Math.random()*20},100%,${70+Math.random()*30}%)`;
+    sr.appendChild(star);
+  }
+}
+
+function showLegendary(){
+  lc.innerHTML='';
+  const img1=document.createElement('img');img1.className='legendary-img';img1.src=REF('拉帝亚斯 (2).png');
+  const img2=document.createElement('img');img2.className='legendary-img';img2.src=REF('拉帝欧斯（蓝色，丰缘双星神兽）.png');
+  lc.appendChild(img1);lc.appendChild(img2);
+  lc.classList.add('show');
+}
+
+const CHOICES_REPLAY={
+  1:[{text:'「那盆花还好吗？」',trust:30,cb:()=>{
+    // 补全菊草叶进化链
+    const evoChain=[];
+    if(G.caught.includes('菊草叶')&&!G.caught.includes('月桂叶')){
+      G.caught.push('月桂叶');evoChain.push({before:'菊草叶',after:'月桂叶'});
+    }
+    if(G.caught.includes('月桂叶')&&!G.caught.includes('大竺葵')){
+      G.caught.push('大竺葵');evoChain.push({before:'月桂叶',after:'大竺葵'});
+    }
+    if(evoChain.length){
+      doEvoAnimBatch(evoChain,()=>{
+        xiaojieSpeak('「那盆花还好吗？」',1,'赤红：它开得很好。就像你一样。',afterChoiceReply);
+      });
+    }else{
+      xiaojieSpeak('「那盆花还好吗？」',1,'赤红：它开得很好。就像你一样。',afterChoiceReply);
+    }
+  }},{text:'「你等到了吗？」',trust:15,cb:()=>xiaojieSpeak('「你等到了吗？」',1,'赤红：等到了。',afterChoiceReply)},{text:'「我该走了。」',trust:0,cb:()=>xiaojieSpeak('「我该走了。」',1,'赤红：……嗯。',afterChoiceReply)}],
+  2:[{text:'「让它变得更强吧！」',trust:30,cb:()=>{
+    // 补全妙蛙花进化链：从当前最高形态继续进化
+    const evoChain=[];
+    if(G.caught.includes('妙蛙种子')&&!G.caught.includes('妙蛙草')){
+      G.caught.push('妙蛙草');evoChain.push({before:'妙蛙种子',after:'妙蛙草'});
+    }
+    if(G.caught.includes('妙蛙草')&&!G.caught.includes('超级妙蛙花')){
+      G.caught.push('超级妙蛙花');evoChain.push({before:'妙蛙草',after:'超级妙蛙花'});
+    }
+    if(G.caught.includes('超级妙蛙花')&&!G.caught.includes('超极巨化妙蛙花')){
+      G.caught.push('超极巨化妙蛙花');evoChain.push({before:'超级妙蛙花',after:'超极巨化妙蛙花'});
+    }
+    if(evoChain.length){
+      doEvoAnimBatch(evoChain,afterChoiceReply);
+    }else{
+      afterChoiceReply();
+    }
+  }},{text:'「这样就够了。」',trust:15,cb:afterChoiceReply}],
+  3:[{text:'「让它展现真正的力量吧！」',trust:30,cb:()=>{
+    // 补全水箭龟进化链
+    const evoChain=[];
+    if(G.caught.includes('杰尼龟')&&!G.caught.includes('卡咪龟')){
+      G.caught.push('卡咪龟');evoChain.push({before:'杰尼龟',after:'卡咪龟'});
+    }
+    if(G.caught.includes('卡咪龟')&&!G.caught.includes('水箭龟')){
+      G.caught.push('水箭龟');evoChain.push({before:'卡咪龟',after:'水箭龟'});
+    }
+    if(G.caught.includes('水箭龟')&&!G.caught.includes('超级水箭龟')){
+      G.caught.push('超级水箭龟');evoChain.push({before:'水箭龟',after:'超级水箭龟'});
+    }
+    // 三周目补全小锯鳄进化链
+    if(G.thirdRound){
+      if(G.caught.includes('小锯鳄')&&!G.caught.includes('蓝鳄')){
+        G.caught.push('蓝鳄');evoChain.push({before:'小锯鳄',after:'蓝鳄'});
+      }
+      if(G.caught.includes('蓝鳄')&&!G.caught.includes('大力鳄')){
+        G.caught.push('大力鳄');evoChain.push({before:'蓝鳄',after:'大力鳄'});
+      }
+    }
+    if(evoChain.length){
+      doEvoAnimBatch(evoChain,afterChoiceReply);
+    }else{
+      afterChoiceReply();
+    }
+  }},{text:'「这样就很好。」',trust:15,cb:afterChoiceReply}],
+  4:[{text:'「让喷火龙选择力量吧。」',trust:30,cb:()=>{
+    // 先补全喷火龙进化链，再选择X/Y
+    const evoChain=[];
+    if(G.caught.includes('小火龙')&&!G.caught.includes('火恐龙')){
+      G.caught.push('火恐龙');evoChain.push({before:'小火龙',after:'火恐龙'});
+    }
+    if(G.caught.includes('火恐龙')&&!G.caught.includes('喷火龙')){
+      G.caught.push('喷火龙');evoChain.push({before:'火恐龙',after:'喷火龙'});
+    }
+    // 三周目补全火球鼠进化链
+    if(G.thirdRound){
+      if(G.caught.includes('火球鼠')&&!G.caught.includes('火岩鼠')){
+        G.caught.push('火岩鼠');evoChain.push({before:'火球鼠',after:'火岩鼠'});
+      }
+      if(G.caught.includes('火岩鼠')&&!G.caught.includes('火爆兽')){
+        G.caught.push('火爆兽');evoChain.push({before:'火岩鼠',after:'火爆兽'});
+      }
+    }
+    if(evoChain.length){
+      doEvoAnimBatch(evoChain,()=>{
+        // 进化链补完后，再选择X/Y（showXYChoice会自己判断显示哪个选项）
+        if(G.caught.includes('喷火龙')){
+          showXYChoice();
+        }else{
+          afterChoiceReply();
+        }
+      });
+    }else{
+      // 已有喷火龙，直接选择X/Y
+      if(G.caught.includes('喷火龙')){
+        showXYChoice();
+      }else{
+        afterChoiceReply();
+      }
+    }
+  }},{text:'「已经足够了。」',trust:15,cb:afterChoiceReply}],
+  5:[{text:'「我会一直相信下去。」',trust:50,cb:()=>{G.perfectFlag=true;xiaojieSpeak('「我会一直相信下去。」',5,'小智笑了——那是你见过的最温暖的笑容。',afterChoiceReply)}},{text:'「为了下一个相遇。」',trust:40,cb:()=>xiaojieSpeak('「为了下一个相遇。」',5,'小智点了点头。「那就一起去吧。」',afterChoiceReply)},{text:'「为了我自己。」',trust:25,cb:()=>xiaojieSpeak('「为了我自己。」',5,'小智沉默了一会儿，然后笑了。',afterChoiceReply)},{text:'「……我不知道。」',trust:10,cb:()=>xiaojieSpeak('「……我不知道。」',5,'小智没有回答。他只是静静地看着你。',afterChoiceReply)}],
+};
+
+const CHOICES1={
+  1:[{text:'「你在等谁？」',trust:30,cb:()=>{tryEvo(1,()=>{xiaojieSpeak('「你在等谁？」',1,'赤红沉默了很久。「……你说得对。我一直在等。」',()=>{setTimeout(()=>showChoices(CHOICES2[1]),500);});})}},{text:'「这花快枯了。」',trust:15,cb:()=>xiaojieSpeak('「这花快枯了。」',1,'赤红低头看了看那盆花。「也许你说得对。」',afterChoiceReply)},{text:'「你站在这里多久了？」',trust:0,cb:()=>xiaojieSpeak('「你站在这里多久了？」',1,'赤红没有回答，只是压了压帽檐。',afterChoiceReply)}],
+  2:[{text:'「你跳得很美。」',trust:30,cb:()=>{tryEvo(1,()=>{xiaojieSpeak('「你跳得很美。」',2,'小遥的动作停了一下。「……谢谢。」她轻声说。',()=>{setTimeout(()=>showChoices(CHOICES2[2]),500);});})}},{text:'「你看起来好累。」',trust:15,cb:()=>xiaojieSpeak('「你看起来好累。」',2,'小遥低下头。「……被你发现了。」她笑了笑。',afterChoiceReply)},{text:'「这里没人看，休息一下吧。」',trust:0,cb:()=>xiaojieSpeak('「这里没人看，休息一下吧。」',2,'小遥摇了摇头。「我不能停。停下来就再也起不来了。」',afterChoiceReply)}],
+  3:[{text:'「你在找自己吗？」',trust:30,cb:()=>{tryEvo(1,()=>{xiaojieSpeak('「你在找自己吗？」',3,'明辉抬起头，看着湖面。「……也许我就是在找自己吧。」',()=>{setTimeout(()=>showChoices(CHOICES2[3]),500);});})}},{text:'「你还能看见，就说明你还在。」',trust:15,cb:()=>xiaojieSpeak('「你还能看见，就说明你还在。」',3,'明辉微微一笑。「你说得对。我还能看见，就说明我还在。」',afterChoiceReply)},{text:'「抱歉，我不该这么说。」',trust:-10,cb:()=>xiaojieSpeak('「抱歉，我不该这么说。」',3,'明辉苦笑了一下。「也许吧。你说得对。」',afterChoiceReply)}],
+  4:[{text:'「你拯救了合众，这是事实。」',trust:30,cb:()=>{tryEvo(1,()=>{xiaojieSpeak('「你拯救了合众，这是事实。」',4,'斗也握紧了徽章盒。「……谢谢你。你是第一个这么说的人。」',()=>{setTimeout(()=>showChoices(CHOICES2[4]),500);});})}},{text:'「你是个英雄。」',trust:15,cb:()=>xiaojieSpeak('「你是个英雄。」',4,'斗也低下头。「英雄吗……我从来没想过这个词。」',afterChoiceReply)},{text:'「它们只是徽章。」',trust:-20,cb:()=>xiaojieSpeak('「它们只是徽章。」',4,'斗也沉默了很久。「……没关系。」',afterChoiceReply)}],
+  5:[{text:'「你相信的。你只是忘了。」',trust:30,cb:()=>xiaojieSpeak('「你相信的。你只是忘了。」',5,'小智转过身来，眼里有光。「你相信吗？我真的……等到了。」',()=>{setTimeout(()=>{xiaojieSpeak('「小智，它们选择了我吗？」',5,'小智：它们选择了你。不是因为你是最强的训练家，而是因为你相信。',()=>{setTimeout(()=>{xiaojieSpeak('「相信……就够了？」',5,'小智：够了。有时候，相信本身就是答案。',()=>{setTimeout(summitSecond,500)});},500);});},500);})},{text:'「意义不是找到的，是你自己给的。」',trust:30,cb:()=>xiaojieSpeak('「意义不是找到的，是你自己给的。」',5,'小智笑了。「也许我一直在等一个答案，而答案就在你身上。」',()=>{setTimeout(summitSecond,500);})},{text:'「……也许没有意义。」',trust:-20,cb:()=>xiaojieSpeak('「……也许没有意义。」',5,'小智的眼神黯淡了一下，又恢复了平静。「……也许你说得对。也许没有意义。」',()=>{setTimeout(summitSecond,500);})}],
+};
+const CHOICES2={
+  1:[{text:'「你相信它会回来吗？」',trust:30,cb:()=>{tryEvo(2,()=>{xiaojieSpeak('「你相信它会回来吗？」',1,'赤红：它已经完成了蜕变。就像你一样。',afterChoiceReply);})}},{text:'「你后悔吗？」',trust:15,cb:()=>xiaojieSpeak('「你后悔吗？」',1,'赤红：后悔？不。只是……有点累了。',afterChoiceReply)},{text:'「你打算怎么办？」',trust:0,cb:()=>xiaojieSpeak('「你打算怎么办？」',1,'赤红：……继续走。只能继续走。',afterChoiceReply)}],
+  2:[{text:'「你不需要完美。」',trust:30,cb:()=>{tryEvo(2,()=>{xiaojieSpeak('「你不需要完美。」',2,'小遥：妙蛙花……它已经是最完美的形态了。你也不需要完美，你已经足够好了。',afterChoiceReply);})}},{text:'「你已经很厉害了。」',trust:15,cb:()=>xiaojieSpeak('「你已经很厉害了。」',2,'小遥：……谢谢。但还不够。',afterChoiceReply)},{text:'「……我不知道该说什么。」',trust:0,cb:()=>xiaojieSpeak('「……我不知道该说什么。」',2,'小遥：没关系。有时候不说，也很好。',afterChoiceReply)}],
+  3:[{text:'「你从来都不是一个人。」',trust:30,cb:()=>{tryEvo(2,()=>{xiaojieSpeak('「你从来都不是一个人。」',3,'明辉：谢谢你。我已经很久没有看到这样的光了。你带来的光。',afterChoiceReply);})}},{text:'「你还有同伴。」',trust:15,cb:()=>xiaojieSpeak('「你还有同伴。」',3,'明辉：同伴吗……也许吧。',afterChoiceReply)},{text:'「你太孤独了。」',trust:-10,cb:()=>xiaojieSpeak('「你太孤独了。」',3,'明辉：……你说得对。',afterChoiceReply)}],
+  4:[{text:'「你值得被记住。」',trust:30,cb:()=>{tryEvo(2,()=>{xiaojieSpeak('「你值得被记住。」',4,'斗也：我曾经以为，没有人记得我做过什么。',()=>{setTimeout(()=>{xiaojieSpeak('「我记得。」',4,'斗也：……谢谢。这对我来说，比什么都重要。',()=>{if(G.caught.includes('喷火龙'))setTimeout(()=>showXYChoice(),500);else setTimeout(afterChoiceReply,500);});},500);});});}},{text:'「至少我记得你。」',trust:15,cb:()=>xiaojieSpeak('「至少我记得你。」',4,'斗也低下头。「……谢谢你。」',afterChoiceReply)},{text:'「过去的事就算了。」',trust:-20,cb:()=>xiaojieSpeak('「过去的事就算了。」',4,'斗也沉默了很久。「……嗯。」',afterChoiceReply)}],
+};
+const CHOICES2_5=[{text:'「为了下一个相遇。」',trust:30,cb:()=>xiaojieSpeak('「为了下一个相遇。」',5,'小智笑了——那是你见过的最释然的笑容。',afterChoiceReply)},{text:'「为了你自己。」',trust:15,cb:()=>xiaojieSpeak('「为了你自己。」',5,'小智沉默了一会儿，然后点了点头。',afterChoiceReply)},{text:'「……我不知道。」',trust:0,cb:()=>xiaojieSpeak('「……我不知道。」',5,'小智没有回答。他只是静静地看着远方。',afterChoiceReply)}];
+
+function restartGame(){
+  // 清理所有游戏状态
+  G.thirdRound=G.replay;G.scene=0;G.fragments=0;G.fragQuality=[];G.sceneProgress={};G.trustValues={};G.storyMode=false;G.gameStarted=false;G.replay=true;G.secretSeen=false;G.perfectFlag=false;
+  rb.classList.remove('show');rl.style.display='none';
+
+  // 清理所有可能残留的UI状态和动画
+  lc.classList.remove('show');bt.classList.remove('show');sr.classList.remove('show');
+  fl.classList.remove('flash');pbf.classList.remove('show');ts.classList.remove('show');
+  ec.style.display='none';ip.classList.remove('show');bo.classList.remove('show');
+  to.className='';ia.className='';
+
+  if(bgm){bgm.currentTime=0;bgm.play().catch(()=>{});}
+
+  // 彻底清理所有状态
+  cleanupAllListeners();
+
+  // 重置背景
+  bg.style.transition='';
+  bg.src=A('场景-现实房间.png');
+  clearStory();
+  dp.classList.remove('show');
+
+  // 重置开场状态
+  nt.style.opacity='0';nt.innerHTML='';
+  oi=0;
+  // 隐藏bag按钮
+  bb.style.display='none';
+
+  // 重新绑定开场事件
+  document.addEventListener('click',showOpening);
+  // 尝试播放BGM
+  if(bgm){try{bgm.currentTime=0;bgm.volume=0.3;bgm.play().catch(()=>{});}catch(e){}}
+  setTimeout(()=>{nt.innerHTML=opening[0];nt.style.opacity='1';oi=1;},300);
+}
+
+
+// ===== 隐藏剧情系统 =====
+
+function isAllCaught(){
+  // 检查是否集齐所有图鉴（排除皮卡丘，因为皮卡丘没有图片）
+  const required=ALL_PKM.filter(n=>n!=='皮卡丘');
+  return required.every(n=>G.caught.includes(n));
+}
+
+function showSecretGarden(){
+  G.secretSeen=true;
+  // 确保BGM在播放
+  if(bgm&&bgm.paused){try{bgm.play();}catch(e){}}
+  // 隐藏所有常规UI
+  dp.classList.remove('show');
+  ca.classList.remove('show');
+  bt.classList.remove('show');
+  lc.classList.remove('show');
+  sr.classList.remove('show');
+  rb.classList.remove('show');
+  rl.style.display='none';
+
+  // 黑屏过渡
+  toText.innerHTML='你会一次又一次回到这里……<br>因为有些东西，从未真正离开。';
+  to.className='show';
+  setTimeout(()=>{to.classList.add('fade-in');},50);
+  setTimeout(()=>{
+    // 切换到神秘花园
+    bg.style.opacity='0';
+    sgb.classList.add('show');
+    to.classList.remove('fade-in');
+    to.classList.add('fade-out');
+    setTimeout(()=>{
+      to.className='';
+      bg.style.opacity='1';
+      bg.src='./assets/场景-神秘花园.png';
+      sgb.classList.remove('show');
+      startSecretNPCSequence();
+    },800);
+  },2500);
+}
+
+let secretNPCIndex=0;
+function startSecretNPCSequence(){
+  secretNPCIndex=0;
+  showNextSecretNPC();
+}
+
+function showNextSecretNPC(){
+  if(secretNPCIndex>=SECRET_NPC_BLESSINGS.length){
+    // NPC祝福结束，开始宝可梦祝福
+    snp.classList.remove('show');
+    setTimeout(()=>startSecretPkmSequence(),800);
+    return;
+  }
+  const npc=SECRET_NPC_BLESSINGS[secretNPCIndex];
+  sni.src=A(npc.portrait);
+  snn.textContent='>> '+npc.name;
+  snt.innerHTML='';
+  snt.classList.remove('show');
+  snp.classList.add('show');
+
+  // 打字效果
+  let idx=0;
+  snt.classList.add('show');
+  function typeNPC(){
+    if(idx>=npc.text.length){
+      // 等待点击继续
+      let clicked=false;
+      const handler=function(){
+        if(clicked)return;
+        clicked=true;
+        document.removeEventListener('click',handler);
+        secretNPCIndex++;
+        showNextSecretNPC();
+      };
+      document.addEventListener('click',handler);
+      return;
+    }
+    snt.innerHTML+=npc.text[idx];
+    idx++;
+    setTimeout(typeNPC,30);
+  }
+  typeNPC();
+}
+
+let secretPkmIndex=0;
+function startSecretPkmSequence(){
+  secretPkmIndex=0;
+  showNextSecretPkm();
+}
+
+function showNextSecretPkm(){
+  // 只显示已捕获的宝可梦
+  const caughtList=SECRET_PKM_BLESSINGS.filter(p=>G.caught.includes(p.name));
+  if(secretPkmIndex>=caughtList.length){
+    // 宝可梦祝福结束，显示卷轴
+    spd.classList.remove('show');
+    setTimeout(()=>showSecretScroll(),800);
+    return;
+  }
+  const pkm=caughtList[secretPkmIndex];
+  if(pkm.img)spi.src=REF(pkm.img);
+  else spi.src='';
+  spn.textContent=pkm.name;
+  spt.textContent=pkm.text;
+  spd.classList.add('show');
+
+  // 2秒后自动下一个，或点击跳过
+  let skipped=false;
+  const timer=setTimeout(()=>{
+    if(!skipped){
+      skipped=true;
+      document.removeEventListener('click',skipHandler);
+      secretPkmIndex++;
+      showNextSecretPkm();
+    }
+  },2000);
+
+  function skipHandler(){
+    if(skipped)return;
+    skipped=true;
+    clearTimeout(timer);
+    document.removeEventListener('click',skipHandler);
+    secretPkmIndex++;
+    showNextSecretPkm();
+  }
+  document.addEventListener('click',skipHandler);
+}
+
+function showSecretScroll(){
+  // 先显示旁白
+  showNarration([
+    '花海在微风中轻轻摇曳，金色的花粉在空气中飘散。',
+    '你蹲下身，指尖触碰到一片柔软的花瓣。',
+    '花瓣下，露出一角泛黄的纸边——',
+    '那是一卷古老的羊皮纸，被岁月温柔地包裹着。',
+    '你小心翼翼地拾起它，感受到一股温暖的力量从掌心传来。'
+  ],()=>{
+    ss.classList.add('show');
+    let clicked=false;
+    ss.onclick=function(){
+      if(clicked)return;
+      clicked=true;
+      ss.classList.remove('show');
+      // 金色闪光
+      sg.classList.add('show');
+      setTimeout(()=>{sg.classList.remove('show');},1500);
+      // 海报动画浮现
+      setTimeout(()=>{
+        se.style.opacity='0';
+        se.style.transform='translate(-50%,-50%) scale(0.8)';
+        se.classList.add('show');
+        // 触发浮现动画
+        setTimeout(()=>{
+          se.style.transition='opacity 1.5s ease, transform 1.5s ease';
+          se.style.opacity='1';
+          se.style.transform='translate(-50%,-50%) scale(1)';
+        },50);
+        // 点击海报关闭
+        let posterClicked=false;
+        se.onclick=function(){
+          if(posterClicked)return;
+          posterClicked=true;
+          se.style.transition='opacity 0.5s ease';
+          se.style.opacity='0';
+          setTimeout(()=>{
+            se.classList.remove('show');
+            se.style.transition='';
+            showFinalEnding();
+          },500);
+        };
+        // 8秒后自动关闭
+        setTimeout(()=>{
+          if(!posterClicked){
+            posterClicked=true;
+            se.style.transition='opacity 0.5s ease';
+            se.style.opacity='0';
+            setTimeout(()=>{
+              se.classList.remove('show');
+              se.style.transition='';
+              showFinalEnding();
+            },500);
+          }
+        },8000);
+      },1000);
+    };
+  });
+}
+
+function showFinalEnding(){
+  // 确保BGM在播放
+  if(bgm&&bgm.paused){try{bgm.play();}catch(e){}}
+  // 切换到清晨现实场景
+  bg.src=A('场景-现实房间清晨.png');
+  bg.style.opacity='1';
+  bg.style.transition='opacity 1s ease';
+  // 隐藏花园背景
+  sgb.classList.remove('show');
+  setTimeout(()=>{
+    fe.classList.add('show');
+    startSecretStarRain();
+    // 10秒后显示重新开始按钮
+    setTimeout(()=>{
+      rb.classList.add('show');
+      rl.style.display='block';
+    },8000);
+  },500);
+}
+
+function startSecretStarRain(){
+  ssr.innerHTML='';
+  ssr.classList.add('show');
+  const emojis=['★','☆','✦','✧','⭐','✨','🌟'];
+  for(let i=0;i<120;i++){
+    const star=document.createElement('div');
+    star.className='secret-star';
+    star.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    star.style.left=Math.random()*100+'%';
+    star.style.fontSize=(12+Math.random()*20)+'px';
+    star.style.animationDuration=(4+Math.random()*6)+'s';
+    star.style.animationDelay=Math.random()*5+'s';
+    star.style.color=`hsl(${30+Math.random()*30},100%,${70+Math.random()*30}%)`;
+    ssr.appendChild(star);
+  }
+}
+
+// ===== 隐藏剧情系统结束 =====
+
+function endingScene(){
+  const gold=G.fragQuality.filter(q=>q==='gold').length;
+  const isPerfect=(G.replay && gold>=5) || G.perfectFlag; // 二周目5个gold或选择相信触发完美结局
+  const isGood=G.fragQuality[4]==='gold'; // 小智场景是gold
+  dp.classList.remove('show');G.storyMode=false;
+  if(isPerfect||isGood){
+    if(!G.caught.includes('拉帝亚斯'))G.caught.push('拉帝亚斯');if(!G.caught.includes('拉帝欧斯'))G.caught.push('拉帝欧斯');
+    showNarration(['祭坛的光芒冲天而起，撕裂了云层。','天空变成了一种从未见过的蓝。','两道身影从天而降——','蓝色的拉帝亚斯，红色的拉帝欧斯。','它们在天空中画出一个发光的圆环——'],()=>{
+      // 全屏闪光
+      fl.classList.add('flash');
+      setTimeout(()=>{fl.classList.remove('flash');},1500);
+      throwBall('大师');
+      startStarRain();
+      showLegendary();
+      setTimeout(()=>{bt.classList.add('show');},500);
+      const f=document.getElementById('feather-fall');
+      f.classList.add('show');
+      setTimeout(()=>{
+        bt.classList.remove('show');
+        lc.classList.remove('show');
+        f.classList.remove('show');
+        sr.classList.remove('show');
+        setTimeout(()=>{
+          // 完美结局+全图鉴才触发隐藏剧情
+          if(isAllCaught()&&!G.secretSeen){
+            showSecretGarden();
+            return;
+          }
+          // 完美结局专属：小智的最后告别
+          if(isPerfect){
+            showNarration(['小智转过身，从帽檐下拿出一样东西。','是一枚闪闪发光的徽章。','「这个，给你。」','「这不是普通的徽章。」','「这是……所有相信过你的人，一起送给你的。」','你接过徽章，感到一阵温暖。','「生日快乐。」小智说。','「还有……」','「谢谢你，愿意相信这个世界。」'],()=>{
+              setTimeout(()=>{
+                G.scene=0;
+                bg.style.transition='opacity 0.3s';
+                bg.style.opacity='0';
+                setTimeout(()=>{
+                  // 完美结局：回到夜晚房间（和原来一样）
+                  bg.src=A('场景-现实房间夜晚.png');
+                  bg.style.opacity='1';
+                  clearStory();
+                  // 完美结局解锁皮卡丘
+                  if(!G.caught.includes('皮卡丘')){G.caught.push('皮卡丘');}
+                  showNarration(['你睁开眼，窗外一片漆黑。','只有路灯的微光透过窗帘洒进来。','现在是凌晨，天还没亮。','你手里握着一张拼好的图。','还有一枚闪闪发光的徽章。','你拿起笔，在生日贺卡上写下：','「相信的心，就是我的魔法。」','窗外的路灯突然闪了一下——','像在回应你。','你看向窗外，什么都没有。','但你知道，那不是错觉。',''],()=>{
+                    rb.classList.add('show');
+                    rl.style.display='block';
+                  });
+                },300);
+              },500);
+            });
+          }else{
+            // 好结局（非完美）：回到夜晚
+            G.scene=0;
+            bg.style.transition='opacity 0.3s';
+            bg.style.opacity='0';
+            setTimeout(()=>{
+              bg.src=A('场景-现实房间夜晚.png');
+              bg.style.opacity='1';
+              clearStory();
+              showNarration(['你睁开眼，窗外一片漆黑。','只有路灯的微光透过窗帘洒进来。','现在是凌晨，天还没亮。','你手里握着一张拼好的图。','你拿起笔，在生日贺卡上写下：','「相信的心，就是我的魔法。」','你笑了笑，把贺卡装进信封。','窗外的路灯突然闪了一下——','像在回应你。','你看向窗外，什么都没有。','但你知道，那不是错觉。',''],()=>{
+                rb.classList.add('show');
+                rl.style.display='block';
+              });
+            },300);
+          }
+        },500);
+      },5500);
+    });
+  }else if(gold>=1){
+    showNarration(['祭坛亮了。光芒柔和，但没有冲天。','一道身影远远地出现在天边。','「没关系。你能走到这里，已经很不容易了。」'],()=>{
+      setTimeout(()=>{
+        G.scene=0;
+        bg.style.transition='opacity 0.3s';
+        bg.style.opacity='0';
+        setTimeout(()=>{
+          bg.src=A('场景-现实房间夜晚.png');
+          bg.style.opacity='1';
+          clearStory();
+          showNarration(['你睁开眼，窗外一片漆黑。','天还没亮。','你手里握着一张拼好的图。','虽然有些地方还不太完整。','你拿起笔，在生日贺卡上写下：','「祝你快乐。」','你躺回床上，闭上眼睛。','明天，会是很好的一天。'],()=>{
+            rb.classList.add('show');
+            rl.style.display='block';
+          });
+        },300);
+      },1500);
+    });
+  }else{
+    showNarration(['祭坛没有亮。','小智还站在那里，背对着你。','「……没关系。下次再来吧。」'],()=>{
+      setTimeout(()=>{
+        G.scene=0;
+        bg.style.transition='opacity 0.3s';
+        bg.style.opacity='0';
+        setTimeout(()=>{
+          bg.src=A('场景-现实房间夜晚.png');
+          bg.style.opacity='1';
+          clearStory();
+          showNarration(['你醒来，发现枕边有一根红色的羽毛。','窗外，是深夜的寂静。','你拿起那根羽毛，对着灯光看了看。','它很柔软，在灯光下泛着微光。','你把它夹进了图鉴里。','也许……下次还会再见到。','你关上灯，翻了个身。','晚安。'],()=>{
+            rb.classList.add('show');
+            rl.style.display='block';
+          });
+        },300);
+      },1500);
+    });
+  }
+}
+
+// 开场
+initDOM();bg.src=A('场景-现实房间.png');pi.src=A('立绘-小杰.png');dp.classList.add('show');sn.textContent='';bb.onclick=toggleBag;bgClose.onclick=toggleBag;
+rb.onclick=restartGame;
+const opening=['今天天气真好啊……','阳光透过窗户洒在桌上，暖洋洋的。','窗外的树叶被风吹得沙沙响。','你伸了个懒腰，翻开了桌上的宝可梦图鉴。','翻开第一页——妙蛙种子。','你笑了笑，这些宝可梦你从小看到大，','每一只都记得清清楚楚。','不过……昨晚熬夜看动画，','现在眼皮有点重了……','就眯一小会儿吧。'];
+let oi=0;
+function showOpening(){
+  if(oi>=opening.length){
+    document.removeEventListener('click',showOpening);
+    nt.style.opacity='0';
+    const w=document.createElement('div');
+    w.id='white-fade-overlay';
+    w.style.cssText='position:absolute;top:0;left:0;right:0;bottom:0;background:#fff;z-index:100;opacity:0;transition:opacity 1.5s ease;pointer-events:none;';
+    document.getElementById('scene-area').appendChild(w);
+    setTimeout(()=>w.style.opacity='1',100);
+    setTimeout(()=>{
+      w.remove();
+      startGame();
+    },2500);
+    return;
+  }
+  nt.innerHTML=opening[oi];nt.style.opacity='1';oi++;
+  if(oi>=opening.length){
+    setTimeout(()=>{
+      document.removeEventListener('click',showOpening);
+      showOpening();
+    },1500);
+  }
+  if(oi===1&&bgm){
+    try{
+      bgm.volume=0.3;
+      const playPromise=bgm.play();
+      if(playPromise!==undefined){
+        playPromise.catch(err=>{
+          console.log('BGM autoplay blocked, will retry on next interaction');
+          // 如果自动播放被阻止，在用户下次点击时重试
+          const retryHandler=function(){
+            document.removeEventListener('click',retryHandler);
+            try{bgm.play();}catch(e){}
+          };
+          document.addEventListener('click',retryHandler);
+        });
+      }
+    }catch(e){}
+  }
+}
+document.addEventListener('click',showOpening);setTimeout(()=>{nt.innerHTML=opening[0];nt.style.opacity='1';oi=1;},300);
+function startGame(){
+  G.gameStarted=true;
+  dp.classList.remove('show');
+  // 显示bag按钮
+  bb.style.display='block';
+  // 确保BGM在播放
+  if(bgm&&bgm.paused){try{bgm.volume=0.3;bgm.play().catch(()=>{});}catch(e){}}
+  bg.style.transition='opacity 0.3s';
+  bg.style.opacity='0';
+  setTimeout(()=>{
+    bg.src=A('场景-阳光草地.png');
+    bg.style.opacity='1';
+    G.scene=1;
+    SCENES[1].unlocked=true;
+    setTimeout(()=>enterScene(1),400);
+  },300);
+}
+</script>
+</body>
+</html>
